@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">書類一覧 <span class="badge-count">{{ documents|length }}件</span></h3>
+    </div>
+    <div class="card-body">
+        {% if documents %}
+        <div class="doc-grid">
+            {% for doc in documents %}
+            <div class="doc-card">
+                <div class="doc-card-icon">
+                    {% if doc.document_type == '履歴書' %}
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                    </svg>
+                    {% else %}
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                    </svg>
+                    {% endif %}
+                </div>
+                <div class="doc-card-info">
+                    <div class="doc-card-type">{{ doc.document_type }}</div>
+                    <div class="doc-card-company">{{ companies_map.get(doc.company_id, '不明') }}</div>
+                    <div class="doc-card-meta">
+                        <span class="doc-version-badge">v{{ doc.version }}</span>
+                        <span class="doc-date">{{ doc.generated_at.strftime('%Y/%m/%d %H:%M') }}</span>
+                    </div>
+                </div>
+                <div class="doc-card-actions">
+                    <a href="/documents/{{ doc.id }}" class="btn btn-primary btn-sm">表示</a>
+                    <a href="/companies/{{ doc.company_id }}" class="btn btn-ghost btn-sm">企業詳細</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            <h3>書類がまだ作成されていません</h3>
+            <p>企業詳細ページから書類を生成できます</p>
+            <a href="/companies" class="btn btn-primary">企業一覧を見る</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

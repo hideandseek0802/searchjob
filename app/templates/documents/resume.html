@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block topbar_actions %}
+<button onclick="window.print()" class="btn btn-secondary btn-sm no-print">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+        <rect x="6" y="14" width="12" height="8"/>
+    </svg>
+    印刷
+</button>
+<a href="/companies/{{ company.id }}" class="btn btn-ghost btn-sm no-print">← 企業詳細</a>
+{% endblock %}
+
+{% block content %}
+<div class="breadcrumb no-print">
+    <a href="/documents">書類一覧</a>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="9 18 15 12 9 6"/>
+    </svg>
+    <span>履歴書 - {{ company.name if company else '' }}</span>
+</div>
+
+{% if content.get('error') %}
+<div class="alert alert-danger no-print">
+    <strong>生成エラー:</strong> {{ content.error }}
+</div>
+{% endif %}
+
+<div class="doc-preview-wrapper">
+    <div class="doc-preview-toolbar no-print">
+        <div class="doc-meta">
+            <span class="doc-type-badge">履歴書</span>
+            <span>{{ company.name if company else '' }}</span>
+            <span class="doc-version-badge">v{{ document.version }}</span>
+            <span class="text-muted">{{ document.generated_at.strftime('%Y年%m月%d日 %H:%M') }}生成</span>
+        </div>
+    </div>
+
+    <div class="doc-a4-preview">
+        {% set pi = content.get('personal_info', {}) %}
+
+        <div class="rirekisho-doc">
+            <h1 class="rirekisho-title">履　歴　書</h1>
+
+            <!-- Personal Info -->
+            <table class="rirekisho-table">
+                <tr>
+                    <th class="ri-label">ふりがな</th>
+                    <td colspan="3">{{ pi.get('name_kana', '') }}</td>
+                    <td rowspan="3" class="ri-photo">写真<br><small>3×4cm</small></td>
+                </tr>
+                <tr>
+                    <th class="ri-label">氏名</th>
+                    <td colspan="3" class="ri-name-cell">{{ pi.get('name', '') }}</td>
+                </tr>
+                <tr>
+                    <th class="ri-label">生年月日</th>
+                    <td>{{ pi.get('birth_date', '') }}</td>
+                    <th class="ri-label">性別</th>
+                    <td>{{ pi.get('gender', '') }}</td>
+                </tr>
+                <tr>
+                    <th class="ri-label">住所</th>
+                    <td colspan="4">{{ pi.get('address', '') }}</td>
+                </tr>
+                <tr>
+                    <th class="ri-label">電話</th>
+                    <td colspan="2">{{ pi.get('phone', '') }}</td>
+                    <td colspan="2">{{ pi.get('email', '') }}</td>
+                </tr>
+            </table>
+
+            <!-- History -->
+            <table class="rirekisho-table ri-history-table">
+                <thead>
+                    <tr><th class="ri-year-col">年月</th><th>学歴・職歴</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td></td><td class="ri-section-label">学歴</td></tr>
+                    {% for edu in content.get('education', []) %}
+                    <tr>
+                        <td class="ri-year-col">{{ edu.get('year_month', '') }}</td>
+                        <td>{{ edu.get('description', '') }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr><td></td><td class="ri-section-label">職歴</td></tr>
+                    {% for work in content.get('work_history', []) %}
+                    <tr>
+                        <td class="ri-year-col">{{ work.get('year_month', '') }}</td>
+                        <td>{{ work.get('description', '') }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr><td></td><td class="ri-end-label">以上</td></tr>
+                </tbody>
+            </table>
+
+            <!-- Licenses -->
+            {% if content.get('licenses') %}
+            <table class="rirekisho-table ri-history-table">
+                <thead>
+                    <tr><th class="ri-year-col">年月</th><th>免許・資格</th></tr>
+                </thead>
+                <tbody>
+                    {% for lic in content.licenses %}
+                    <tr>
+                        <td class="ri-year-col">{{ lic.get('year_month', '') }}</td>
+                        <td>{{ lic.get('description', '') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            <!-- Motivation & Self PR -->
+            <div class="ri-bottom-grid">
+                <div class="ri-bottom-cell">
+                    <div class="ri-bottom-label">志望動機</div>
+                    <div class="ri-bottom-content">{{ content.get('motivation', '') | replace('\n', '<br>') | safe }}</div>
+                </div>
+                <div class="ri-bottom-cell">
+                    <div class="ri-bottom-label">自己PR</div>
+                    <div class="ri-bottom-content">{{ content.get('self_pr', '') | replace('\n', '<br>') | safe }}</div>
+                </div>
+            </div>
+
+            <!-- Footer Info -->
+            <table class="rirekisho-table">
+                <tr>
+                    <th class="ri-label">通勤時間</th>
+                    <td>{{ content.get('commute_time', '') }}</td>
+                    <th class="ri-label">扶養家族</th>
+                    <td>{{ content.get('dependents', '0名') }}</td>
+                    <th class="ri-label">健康状態</th>
+                    <td>{{ content.get('health', '良好') }}</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+.rirekisho-doc {
+    font-family: 'Noto Sans JP', 'Hiragino Sans', sans-serif;
+    font-size: 10pt;
+    color: #000;
+}
+.rirekisho-title {
+    text-align: center;
+    font-size: 18pt;
+    font-weight: bold;
+    letter-spacing: 0.4em;
+    margin-bottom: 16px;
+    border: none;
+    color: #000;
+}
+.rirekisho-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 0;
+}
+.rirekisho-table th, .rirekisho-table td {
+    border: 1px solid #333;
+    padding: 4px 8px;
+    font-size: 9pt;
+}
+.ri-label {
+    background: #f0f0f0;
+    font-weight: bold;
+    white-space: nowrap;
+    width: 80px;
+    text-align: center;
+}
+.ri-name-cell {
+    font-size: 14pt;
+    font-weight: bold;
+}
+.ri-photo {
+    width: 80px;
+    height: 106px;
+    text-align: center;
+    vertical-align: middle;
+    color: #999;
+    font-size: 8pt;
+}
+.ri-year-col { width: 80px; font-size: 8pt; }
+.ri-history-table { margin-top: -1px; }
+.ri-section-label { font-weight: bold; background: #f5f5f5; }
+.ri-end-label { text-align: right; font-size: 8pt; }
+.ri-bottom-grid { display: flex; border: 1px solid #333; border-top: none; }
+.ri-bottom-cell { flex: 1; border-right: 1px solid #333; }
+.ri-bottom-cell:last-child { border-right: none; }
+.ri-bottom-label { background: #f0f0f0; font-weight: bold; padding: 4px 8px; font-size: 9pt; border-bottom: 1px solid #333; }
+.ri-bottom-content { padding: 8px; min-height: 80px; font-size: 8.5pt; line-height: 1.7; }
+
+@media print {
+    .sidebar, .topbar, .breadcrumb, .doc-preview-toolbar, .no-print { display: none !important; }
+    .main-wrapper { margin: 0 !important; }
+    .main-content { padding: 0 !important; }
+    .doc-a4-preview { box-shadow: none !important; border: none !important; padding: 0 !important; }
+    .app-layout { display: block !important; }
+    .doc-preview-wrapper { padding: 0 !important; }
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+</style>
+{% endblock %}

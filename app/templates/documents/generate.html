@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="/companies">企業一覧</a>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="9 18 15 12 9 6"/>
+    </svg>
+    <a href="/companies/{{ company.id }}">{{ company.name }}</a>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="9 18 15 12 9 6"/>
+    </svg>
+    <span>書類作成</span>
+</div>
+
+<div class="generate-layout">
+    <div class="card generate-card">
+        <div class="card-header">
+            <h3 class="card-title">AI書類生成</h3>
+        </div>
+        <div class="card-body">
+            <div class="company-info-preview">
+                <div class="company-preview-name">{{ company.name }}</div>
+                <div class="company-preview-job">{{ company.job_title }}</div>
+                <div class="company-preview-tags">
+                    {% if company.industry %}<span class="meta-tag">{{ company.industry }}</span>{% endif %}
+                    {% if company.location %}<span class="meta-tag">{{ company.location }}</span>{% endif %}
+                </div>
+            </div>
+
+            <div class="ai-description">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+                <p>Claude AIがプロフィールと企業情報を分析し、この企業に最適化された書類を自動生成します。</p>
+            </div>
+
+            <form method="post" action="/documents/generate/{{ company.id }}" id="generateForm">
+                <div class="doc-type-select">
+                    <label class="doc-type-option">
+                        <input type="radio" name="document_type" value="職務経歴書" checked>
+                        <div class="doc-type-card">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                <line x1="16" y1="17" x2="8" y2="17"/>
+                            </svg>
+                            <div class="doc-type-name">職務経歴書</div>
+                            <div class="doc-type-desc">経験・スキルを企業に最適化して詳細に記述</div>
+                        </div>
+                    </label>
+                    <label class="doc-type-option">
+                        <input type="radio" name="document_type" value="履歴書">
+                        <div class="doc-type-card">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
+                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                            </svg>
+                            <div class="doc-type-name">履歴書</div>
+                            <div class="doc-type-desc">標準的な履歴書フォーマット・志望動機生成</div>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="generate-actions">
+                    <button type="submit" class="btn btn-primary btn-lg" id="generateBtn" onclick="showLoading()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                        </svg>
+                        AIで書類を生成する
+                    </button>
+                    <a href="/companies/{{ company.id }}" class="btn btn-ghost btn-lg">キャンセル</a>
+                </div>
+            </form>
+
+            <div id="loadingState" class="loading-state" style="display:none;">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">Claude AIが書類を生成中です...</div>
+                <div class="loading-subtext">通常30秒〜1分程度かかります</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showLoading() {
+    document.getElementById('generateBtn').style.display = 'none';
+    document.getElementById('loadingState').style.display = 'flex';
+}
+</script>
+{% endblock %}

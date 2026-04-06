@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="/companies">企業一覧</a>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="9 18 15 12 9 6"/>
+    </svg>
+    {% if company %}
+    <a href="/companies/{{ company.id }}">{{ company.name }}</a>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="9 18 15 12 9 6"/>
+    </svg>
+    <span>編集</span>
+    {% else %}
+    <span>新規追加</span>
+    {% endif %}
+</div>
+
+<form method="post" action="{% if company %}/companies/{{ company.id }}/edit{% else %}/companies/new{% endif %}" class="form-page">
+    <div class="form-layout">
+        <!-- Main Column -->
+        <div class="form-main">
+            <!-- Basic Info -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">基本情報</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-grid">
+                        <div class="form-group form-group-full">
+                            <label class="form-label required">企業名</label>
+                            <input type="text" name="name" class="form-input"
+                                   value="{{ company.name if company else '' }}"
+                                   placeholder="株式会社〇〇" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">業界</label>
+                            <select name="industry" class="form-select">
+                                <option value="">選択してください</option>
+                                {% for i in industries %}
+                                <option value="{{ i }}" {% if company and company.industry == i %}selected{% endif %}>{{ i }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">企業規模</label>
+                            <select name="company_size" class="form-select">
+                                <option value="">選択してください</option>
+                                {% for s in company_sizes %}
+                                <option value="{{ s }}" {% if company and company.company_size == s %}selected{% endif %}>{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">所在地</label>
+                            <input type="text" name="location" class="form-input"
+                                   value="{{ company.location if company else '' }}"
+                                   placeholder="東京都渋谷区">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">ウェブサイト</label>
+                            <input type="url" name="website" class="form-input"
+                                   value="{{ company.website if company else '' }}"
+                                   placeholder="https://example.com">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Job Info -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">募集情報</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-grid">
+                        <div class="form-group form-group-full">
+                            <label class="form-label">募集職種</label>
+                            <input type="text" name="job_title" class="form-input"
+                                   value="{{ company.job_title if company else '' }}"
+                                   placeholder="シニアエンジニア">
+                        </div>
+                        <div class="form-group form-group-full">
+                            <label class="form-label">仕事内容</label>
+                            <textarea name="job_description" class="form-textarea" rows="8"
+                                      placeholder="業務内容、技術スタックなど詳細を入力...">{{ company.job_description if company else '' }}</textarea>
+                        </div>
+                        <div class="form-group form-group-full">
+                            <label class="form-label">必須スキル <span class="form-hint">カンマ区切りで入力</span></label>
+                            <input type="text" name="required_skills" class="form-input"
+                                   value="{{ company.required_skills | join(', ') if company else '' }}"
+                                   placeholder="Python, AWS, Docker">
+                        </div>
+                        <div class="form-group form-group-full">
+                            <label class="form-label">歓迎スキル <span class="form-hint">カンマ区切りで入力</span></label>
+                            <input type="text" name="preferred_skills" class="form-input"
+                                   value="{{ company.preferred_skills | join(', ') if company else '' }}"
+                                   placeholder="Kubernetes, Terraform">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Salary & Work Style -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">給与・勤務条件</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">給与下限 <span class="form-hint">万円/月</span></label>
+                            <input type="number" name="salary_min" class="form-input"
+                                   value="{{ company.salary_min if company else 0 }}"
+                                   min="0" placeholder="40">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">給与上限 <span class="form-hint">万円/月</span></label>
+                            <input type="number" name="salary_max" class="form-input"
+                                   value="{{ company.salary_max if company else 0 }}"
+                                   min="0" placeholder="80">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">雇用形態</label>
+                            <select name="employment_type" class="form-select">
+                                <option value="正社員" {% if not company or company.employment_type == '正社員' %}selected{% endif %}>正社員</option>
+                                <option value="契約社員" {% if company and company.employment_type == '契約社員' %}selected{% endif %}>契約社員</option>
+                                <option value="業務委託" {% if company and company.employment_type == '業務委託' %}selected{% endif %}>業務委託</option>
+                                <option value="派遣" {% if company and company.employment_type == '派遣' %}selected{% endif %}>派遣</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">応募期限</label>
+                            <input type="date" name="application_deadline" class="form-input"
+                                   value="{{ company.application_deadline if company else '' }}">
+                        </div>
+                        <div class="form-group form-group-full">
+                            <label class="form-label">勤務形態</label>
+                            <div class="checkbox-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="remote"
+                                           {% if company and company.work_style and company.work_style.get('remote') %}checked{% endif %}>
+                                    <span>リモートワーク可</span>
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="full_remote"
+                                           {% if company and company.work_style and company.work_style.get('full_remote') %}checked{% endif %}>
+                                    <span>フルリモート</span>
+                                </label>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="flex"
+                                           {% if company and company.work_style and company.work_style.get('flex') %}checked{% endif %}>
+                                    <span>フレックスタイム</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="form-sidebar">
+            <!-- Status -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">ステータス</h3>
+                </div>
+                <div class="card-body">
+                    <div class="status-select-group">
+                        {% for s in statuses %}
+                        <label class="status-radio">
+                            <input type="radio" name="status" value="{{ s }}"
+                                   {% if (company and company.status == s) or (not company and s == '検討中') %}checked{% endif %}>
+                            <span class="status-badge status-{{ s }}">{{ s }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">メモ・備考</h3>
+                </div>
+                <div class="card-body">
+                    <textarea name="notes" class="form-textarea" rows="6"
+                              placeholder="気になる点、面接のポイントなど自由に記入...">{{ company.notes if company else '' }}</textarea>
+                </div>
+            </div>
+
+            <!-- Submit -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-full">
+                            {% if company %}更新する{% else %}追加する{% endif %}
+                        </button>
+                        <a href="{% if company %}/companies/{{ company.id }}{% else %}/companies{% endif %}"
+                           class="btn btn-ghost btn-full">キャンセル</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

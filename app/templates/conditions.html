@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block content %}
+<form method="post" action="/conditions/update" id="conditionsForm">
+    <!-- Hidden JSON fields -->
+    <input type="hidden" name="desired_locations_json" id="locationsJson" value="{{ condition.desired_locations | tojson }}">
+    <input type="hidden" name="desired_industries_json" id="industriesJson" value="{{ condition.desired_industries | tojson }}">
+    <input type="hidden" name="desired_job_types_json" id="jobTypesJson" value="{{ condition.desired_job_types | tojson }}">
+    <input type="hidden" name="desired_company_size_json" id="companySizeJson" value="{{ condition.desired_company_size | tojson }}">
+
+    <div class="form-layout">
+        <!-- Main Column -->
+        <div class="form-main">
+            <!-- Salary -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="12" y1="1" x2="12" y2="23"/>
+                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                        </svg>
+                        希望給与
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">最低希望月給 <span class="form-hint">万円</span></label>
+                            <input type="number" name="desired_salary_min" class="form-input"
+                                   value="{{ condition.desired_salary_min }}" min="0" placeholder="50">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">最高希望月給 <span class="form-hint">万円</span></label>
+                            <input type="number" name="desired_salary_max" class="form-input"
+                                   value="{{ condition.desired_salary_max }}" min="0" placeholder="90">
+                        </div>
+                    </div>
+                    <div class="salary-display" id="salaryDisplay"></div>
+                </div>
+            </div>
+
+            <!-- Locations -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        希望勤務地
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="selected-tags" id="locationTags"></div>
+                    <div class="prefecture-grid">
+                        {% for pref in prefectures %}
+                        <label class="pref-checkbox" data-pref="{{ pref }}">
+                            <input type="checkbox" value="{{ pref }}" class="pref-check"
+                                   {% if pref in condition.desired_locations %}checked{% endif %}
+                                   onchange="updateLocations()">
+                            <span>{{ pref }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Industries -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="7" width="20" height="14" rx="2"/>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                        </svg>
+                        希望業界
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="multi-select-grid">
+                        {% for industry in industries %}
+                        <label class="multi-select-item">
+                            <input type="checkbox" value="{{ industry }}" class="industry-check"
+                                   {% if industry in condition.desired_industries %}checked{% endif %}
+                                   onchange="updateIndustries()">
+                            <span>{{ industry }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Job Types -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                        </svg>
+                        希望職種
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="multi-select-grid">
+                        {% for job_type in job_types %}
+                        <label class="multi-select-item">
+                            <input type="checkbox" value="{{ job_type }}" class="jobtype-check"
+                                   {% if job_type in condition.desired_job_types %}checked{% endif %}
+                                   onchange="updateJobTypes()">
+                            <span>{{ job_type }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="form-sidebar">
+            <!-- Employment Type -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">雇用形態</h3>
+                </div>
+                <div class="card-body">
+                    <div class="radio-group">
+                        {% for emp_type in employment_types %}
+                        <label class="radio-label">
+                            <input type="radio" name="employment_type" value="{{ emp_type }}"
+                                   {% if condition.employment_type == emp_type %}checked{% endif %}>
+                            <span>{{ emp_type }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Work Style -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">勤務形態</h3>
+                </div>
+                <div class="card-body">
+                    <div class="checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="remote"
+                                   {% if condition.work_style and condition.work_style.get('remote') %}checked{% endif %}>
+                            <span>リモートワーク希望</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="full_remote"
+                                   {% if condition.work_style and condition.work_style.get('full_remote') %}checked{% endif %}>
+                            <span>フルリモート希望</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="flex"
+                                   {% if condition.work_style and condition.work_style.get('flex') %}checked{% endif %}>
+                            <span>フレックスタイム希望</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Company Size -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">希望企業規模</h3>
+                </div>
+                <div class="card-body">
+                    <div class="checkbox-group">
+                        {% for size in company_sizes %}
+                        <label class="checkbox-label">
+                            <input type="checkbox" value="{{ size }}" class="companysize-check"
+                                   {% if size in condition.desired_company_size %}checked{% endif %}
+                                   onchange="updateCompanySize()">
+                            <span>{{ size }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Other Conditions -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">その他の条件</h3>
+                </div>
+                <div class="card-body">
+                    <textarea name="other_conditions" class="form-textarea" rows="4"
+                              placeholder="その他の希望条件を自由記述...">{{ condition.other_conditions }}</textarea>
+                </div>
+            </div>
+
+            <!-- Save -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-full">条件を保存</button>
+                    </div>
+                    <p class="form-note">保存すると全企業のマッチ度が自動で再計算されます</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateLocations() {
+    const checked = [...document.querySelectorAll('.pref-check:checked')].map(c => c.value);
+    document.getElementById('locationsJson').value = JSON.stringify(checked);
+    renderLocationTags(checked);
+}
+
+function renderLocationTags(locs) {
+    const container = document.getElementById('locationTags');
+    if (locs.length === 0) {
+        container.innerHTML = '<span class="text-muted text-sm">選択なし（すべての地域）</span>';
+        return;
+    }
+    container.innerHTML = locs.map(l => `<span class="tag-pill">${l}</span>`).join('');
+}
+
+function updateIndustries() {
+    const checked = [...document.querySelectorAll('.industry-check:checked')].map(c => c.value);
+    document.getElementById('industriesJson').value = JSON.stringify(checked);
+}
+
+function updateJobTypes() {
+    const checked = [...document.querySelectorAll('.jobtype-check:checked')].map(c => c.value);
+    document.getElementById('jobTypesJson').value = JSON.stringify(checked);
+}
+
+function updateCompanySize() {
+    const checked = [...document.querySelectorAll('.companysize-check:checked')].map(c => c.value);
+    document.getElementById('companySizeJson').value = JSON.stringify(checked);
+}
+
+// Salary display
+function updateSalaryDisplay() {
+    const min = document.querySelector('[name=desired_salary_min]').value;
+    const max = document.querySelector('[name=desired_salary_max]').value;
+    const display = document.getElementById('salaryDisplay');
+    if (min > 0 || max > 0) {
+        display.textContent = `希望: ${min}万円 〜 ${max}万円 / 月 （年収目安: ${Math.round(min * 12)}万円 〜 ${Math.round(max * 12)}万円）`;
+        display.style.display = 'block';
+    } else {
+        display.style.display = 'none';
+    }
+}
+
+document.querySelectorAll('[name=desired_salary_min], [name=desired_salary_max]').forEach(el => {
+    el.addEventListener('input', updateSalaryDisplay);
+});
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    updateLocations();
+    updateSalaryDisplay();
+});
+</script>
+{% endblock %}

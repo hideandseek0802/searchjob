@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block topbar_actions %}
+<button onclick="window.print()" class="btn btn-secondary btn-sm no-print">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+        <rect x="6" y="14" width="12" height="8"/>
+    </svg>
+    印刷
+</button>
+<a href="/companies/{{ company.id }}" class="btn btn-ghost btn-sm no-print">← 企業詳細</a>
+{% endblock %}
+
+{% block content %}
+<div class="breadcrumb no-print">
+    <a href="/documents">書類一覧</a>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="9 18 15 12 9 6"/>
+    </svg>
+    <span>職務経歴書 - {{ company.name if company else '' }}</span>
+</div>
+
+{% if content.get('error') %}
+<div class="alert alert-danger no-print">
+    <strong>生成エラー:</strong> {{ content.error }}
+</div>
+{% endif %}
+
+<div class="doc-preview-wrapper">
+    <div class="doc-preview-toolbar no-print">
+        <div class="doc-meta">
+            <span class="doc-type-badge">職務経歴書</span>
+            <span>{{ company.name if company else '' }}</span>
+            <span class="doc-version-badge">v{{ document.version }}</span>
+            <span class="text-muted">{{ document.generated_at.strftime('%Y年%m月%d日 %H:%M') }}生成</span>
+        </div>
+    </div>
+
+    <div class="doc-a4-preview">
+        <!-- Document Content -->
+        <div class="shokumu-doc">
+            <h1 class="shokumu-title">職務経歴書</h1>
+
+            <!-- Summary -->
+            {% if content.get('summary') %}
+            <section class="shokumu-section">
+                <h2 class="shokumu-section-title">職務要約</h2>
+                <div class="shokumu-summary">{{ content.summary | replace('\n', '<br>') | safe }}</div>
+            </section>
+            {% endif %}
+
+            <!-- Work History -->
+            {% if content.get('work_history') %}
+            <section class="shokumu-section">
+                <h2 class="shokumu-section-title">職務経歴</h2>
+                {% for job in content.work_history %}
+                <div class="shokumu-job">
+                    <div class="shokumu-job-header">
+                        <div class="shokumu-job-company">{{ job.get('company', '') }}</div>
+                        <div class="shokumu-job-period">{{ job.get('period', '') }}</div>
+                    </div>
+                    <div class="shokumu-job-position">{{ job.get('position', '') }}</div>
+                    <div class="shokumu-job-desc">{{ job.get('description', '') | replace('\n', '<br>') | safe }}</div>
+                    {% if job.get('achievements') %}
+                    <div class="shokumu-achievements">
+                        <div class="achievements-label">【主な実績・成果】</div>
+                        <ul>
+                            {% for ach in job.achievements %}
+                            <li>{{ ach }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+            <!-- Skills -->
+            {% if content.get('skills') %}
+            <section class="shokumu-section">
+                <h2 class="shokumu-section-title">保有スキル</h2>
+                {% for skill_group in content.skills %}
+                <div class="shokumu-skill-row">
+                    <div class="shokumu-skill-cat">{{ skill_group.get('category', '') }}</div>
+                    <div class="shokumu-skill-items">
+                        {% for item in skill_group.get('items', []) %}
+                        <span class="skill-chip">{{ item }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+            <!-- Certifications -->
+            {% if content.get('certifications') %}
+            <section class="shokumu-section">
+                <h2 class="shokumu-section-title">資格・認定</h2>
+                <ul class="shokumu-cert-list">
+                    {% for cert in content.certifications %}
+                    <li>{{ cert }}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+            {% endif %}
+
+            <!-- Motivation -->
+            {% if content.get('motivation') %}
+            <section class="shokumu-section">
+                <h2 class="shokumu-section-title">志望動機</h2>
+                <div class="shokumu-text">{{ content.motivation | replace('\n', '<br>') | safe }}</div>
+            </section>
+            {% endif %}
+
+            <!-- Self PR -->
+            {% if content.get('self_pr') %}
+            <section class="shokumu-section">
+                <h2 class="shokumu-section-title">自己PR</h2>
+                <div class="shokumu-text">{{ content.self_pr | replace('\n', '<br>') | safe }}</div>
+            </section>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    .sidebar, .topbar, .breadcrumb, .doc-preview-toolbar, .no-print { display: none !important; }
+    .main-wrapper { margin: 0 !important; }
+    .main-content { padding: 0 !important; }
+    .doc-a4-preview { box-shadow: none !important; border: none !important; padding: 0 !important; }
+    .app-layout { display: block !important; }
+    .doc-preview-wrapper { padding: 0 !important; }
+}
+</style>
+{% endblock %}

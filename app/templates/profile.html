@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+
+{% block content %}
+<form method="post" action="/profile/update" id="profileForm">
+    <!-- Hidden JSON fields -->
+    <input type="hidden" name="skills_json" id="skillsJson" value="{{ profile.skills | tojson }}">
+    <input type="hidden" name="education_json" id="educationJson" value="{{ profile.education | tojson }}">
+    <input type="hidden" name="work_history_json" id="workHistoryJson" value="{{ profile.work_history | tojson }}">
+    <input type="hidden" name="certifications_json" id="certificationsJson" value="{{ profile.certifications | tojson }}">
+
+    <div class="form-layout">
+        <!-- Main Column -->
+        <div class="form-main">
+            <!-- Personal Info -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">基本情報</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">氏名</label>
+                            <input type="text" name="name" class="form-input" value="{{ profile.name }}" placeholder="山田 太郎">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">ふりがな</label>
+                            <input type="text" name="name_kana" class="form-input" value="{{ profile.name_kana }}" placeholder="やまだ たろう">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">生年月日</label>
+                            <input type="date" name="birth_date" class="form-input" value="{{ profile.birth_date }}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">性別</label>
+                            <select name="gender" class="form-select">
+                                <option value="">選択</option>
+                                <option value="男性" {% if profile.gender == '男性' %}selected{% endif %}>男性</option>
+                                <option value="女性" {% if profile.gender == '女性' %}selected{% endif %}>女性</option>
+                                <option value="その他" {% if profile.gender == 'その他' %}selected{% endif %}>その他</option>
+                                <option value="回答しない" {% if profile.gender == '回答しない' %}selected{% endif %}>回答しない</option>
+                            </select>
+                        </div>
+                        <div class="form-group form-group-full">
+                            <label class="form-label">住所</label>
+                            <input type="text" name="address" class="form-input" value="{{ profile.address }}" placeholder="東京都渋谷区渋谷1-2-3">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">電話番号</label>
+                            <input type="tel" name="phone" class="form-input" value="{{ profile.phone }}" placeholder="090-1234-5678">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">メールアドレス</label>
+                            <input type="email" name="email" class="form-input" value="{{ profile.email }}" placeholder="email@example.com">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Education -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">学歴</h3>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="addEducation()">+ 追加</button>
+                </div>
+                <div class="card-body">
+                    <div id="educationList">
+                        <!-- Populated by JS -->
+                    </div>
+                    <div id="educationEmpty" class="empty-state-small" style="display:none;">
+                        <p>学歴が登録されていません</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Work History -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">職歴</h3>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="addWorkHistory()">+ 追加</button>
+                </div>
+                <div class="card-body">
+                    <div id="workHistoryList">
+                        <!-- Populated by JS -->
+                    </div>
+                    <div id="workHistoryEmpty" class="empty-state-small" style="display:none;">
+                        <p>職歴が登録されていません</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Self PR -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">自己PR</h3>
+                </div>
+                <div class="card-body">
+                    <textarea name="self_pr" class="form-textarea" rows="6"
+                              placeholder="自己PRを入力してください。AIによる書類生成に使用されます。">{{ profile.self_pr }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="form-sidebar">
+            <!-- Skills -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">スキル</h3>
+                </div>
+                <div class="card-body">
+                    <div class="skill-input-wrapper">
+                        <input type="text" id="skillInput" class="form-input" placeholder="スキルを入力してEnter">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="addSkill()">追加</button>
+                    </div>
+                    <div id="skillTags" class="skill-tags-editable">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Certifications -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">資格・認定</h3>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="addCertification()">+ 追加</button>
+                </div>
+                <div class="card-body">
+                    <div id="certificationList">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Save -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-full">保存する</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Profile data from server
+let skills = {{ profile.skills | tojson }};
+let education = {{ profile.education | tojson }};
+let workHistory = {{ profile.work_history | tojson }};
+let certifications = {{ profile.certifications | tojson }};
+
+// =================== SKILLS ===================
+function renderSkills() {
+    const container = document.getElementById('skillTags');
+    container.innerHTML = '';
+    skills.forEach((skill, idx) => {
+        const tag = document.createElement('span');
+        tag.className = 'skill-tag-edit';
+        tag.innerHTML = `${skill} <button type="button" onclick="removeSkill(${idx})" class="skill-remove">&times;</button>`;
+        container.appendChild(tag);
+    });
+    document.getElementById('skillsJson').value = JSON.stringify(skills);
+}
+
+function addSkill() {
+    const input = document.getElementById('skillInput');
+    const val = input.value.trim();
+    if (val && !skills.includes(val)) {
+        skills.push(val);
+        renderSkills();
+    }
+    input.value = '';
+    input.focus();
+}
+
+function removeSkill(idx) {
+    skills.splice(idx, 1);
+    renderSkills();
+}
+
+document.getElementById('skillInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); addSkill(); }
+});
+
+// =================== EDUCATION ===================
+function renderEducation() {
+    const list = document.getElementById('educationList');
+    const empty = document.getElementById('educationEmpty');
+    list.innerHTML = '';
+    if (education.length === 0) { empty.style.display = ''; return; }
+    empty.style.display = 'none';
+
+    education.forEach((edu, idx) => {
+        const div = document.createElement('div');
+        div.className = 'dynamic-entry';
+        div.innerHTML = `
+            <div class="dynamic-entry-header">
+                <span class="dynamic-entry-title">${edu.school || '学校名未入力'}</span>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removeEducation(${idx})">削除</button>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">学校名</label>
+                    <input type="text" class="form-input" value="${edu.school || ''}"
+                           onchange="updateEducation(${idx}, 'school', this.value)" placeholder="東京大学">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">学部・学科</label>
+                    <input type="text" class="form-input" value="${edu.department || ''}"
+                           onchange="updateEducation(${idx}, 'department', this.value)" placeholder="工学部 情報工学科">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">卒業年</label>
+                    <input type="text" class="form-input" value="${edu.graduation_year || ''}"
+                           onchange="updateEducation(${idx}, 'graduation_year', this.value)" placeholder="2015">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">学位</label>
+                    <select class="form-select" onchange="updateEducation(${idx}, 'degree', this.value)">
+                        <option value="学士" ${edu.degree === '学士' ? 'selected' : ''}>学士</option>
+                        <option value="修士" ${edu.degree === '修士' ? 'selected' : ''}>修士</option>
+                        <option value="博士" ${edu.degree === '博士' ? 'selected' : ''}>博士</option>
+                        <option value="専門士" ${edu.degree === '専門士' ? 'selected' : ''}>専門士</option>
+                    </select>
+                </div>
+            </div>`;
+        list.appendChild(div);
+    });
+    document.getElementById('educationJson').value = JSON.stringify(education);
+}
+
+function addEducation() {
+    education.push({ school: '', department: '', graduation_year: '', degree: '学士' });
+    renderEducation();
+}
+
+function removeEducation(idx) {
+    education.splice(idx, 1);
+    renderEducation();
+}
+
+function updateEducation(idx, field, value) {
+    education[idx][field] = value;
+    document.getElementById('educationJson').value = JSON.stringify(education);
+    // Update title
+    const headers = document.querySelectorAll('#educationList .dynamic-entry-title');
+    if (headers[idx]) headers[idx].textContent = education[idx].school || '学校名未入力';
+}
+
+// =================== WORK HISTORY ===================
+function renderWorkHistory() {
+    const list = document.getElementById('workHistoryList');
+    const empty = document.getElementById('workHistoryEmpty');
+    list.innerHTML = '';
+    if (workHistory.length === 0) { empty.style.display = ''; return; }
+    empty.style.display = 'none';
+
+    workHistory.forEach((job, idx) => {
+        const div = document.createElement('div');
+        div.className = 'dynamic-entry';
+        div.innerHTML = `
+            <div class="dynamic-entry-header">
+                <span class="dynamic-entry-title">${job.company || '会社名未入力'}</span>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removeWork(${idx})">削除</button>
+            </div>
+            <div class="form-grid">
+                <div class="form-group form-group-full">
+                    <label class="form-label">会社名</label>
+                    <input type="text" class="form-input" value="${job.company || ''}"
+                           onchange="updateWork(${idx}, 'company', this.value)" placeholder="株式会社○○">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">部署</label>
+                    <input type="text" class="form-input" value="${job.department || ''}"
+                           onchange="updateWork(${idx}, 'department', this.value)" placeholder="開発部">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">役職</label>
+                    <input type="text" class="form-input" value="${job.position || ''}"
+                           onchange="updateWork(${idx}, 'position', this.value)" placeholder="エンジニア">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">入社年月</label>
+                    <input type="month" class="form-input" value="${job.start_date || ''}"
+                           onchange="updateWork(${idx}, 'start_date', this.value)">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">退社年月 <span class="form-hint">在職中は空白</span></label>
+                    <input type="month" class="form-input" value="${job.end_date || ''}"
+                           onchange="updateWork(${idx}, 'end_date', this.value)">
+                </div>
+                <div class="form-group form-group-full">
+                    <label class="form-label">業務内容</label>
+                    <textarea class="form-textarea" rows="3"
+                              onchange="updateWork(${idx}, 'description', this.value)"
+                              placeholder="担当した業務の詳細...">${job.description || ''}</textarea>
+                </div>
+            </div>`;
+        list.appendChild(div);
+    });
+    document.getElementById('workHistoryJson').value = JSON.stringify(workHistory);
+}
+
+function addWorkHistory() {
+    workHistory.push({ company: '', department: '', position: '', start_date: '', end_date: '', description: '' });
+    renderWorkHistory();
+}
+
+function removeWork(idx) {
+    workHistory.splice(idx, 1);
+    renderWorkHistory();
+}
+
+function updateWork(idx, field, value) {
+    workHistory[idx][field] = value;
+    document.getElementById('workHistoryJson').value = JSON.stringify(workHistory);
+    const headers = document.querySelectorAll('#workHistoryList .dynamic-entry-title');
+    if (headers[idx]) headers[idx].textContent = workHistory[idx].company || '会社名未入力';
+}
+
+// =================== CERTIFICATIONS ===================
+function renderCertifications() {
+    const list = document.getElementById('certificationList');
+    list.innerHTML = '';
+    if (certifications.length === 0) {
+        list.innerHTML = '<p class="text-muted text-sm">資格が登録されていません</p>';
+        return;
+    }
+    certifications.forEach((cert, idx) => {
+        const div = document.createElement('div');
+        div.className = 'cert-entry';
+        div.innerHTML = `
+            <div class="form-group">
+                <label class="form-label">資格名</label>
+                <input type="text" class="form-input" value="${cert.name || ''}"
+                       onchange="updateCert(${idx}, 'name', this.value)" placeholder="AWS認定ソリューションアーキテクト">
+            </div>
+            <div class="form-group">
+                <label class="form-label">取得年月</label>
+                <input type="month" class="form-input" value="${cert.date || ''}"
+                       onchange="updateCert(${idx}, 'date', this.value)">
+            </div>
+            <button type="button" class="btn btn-danger btn-sm cert-delete-btn" onclick="removeCert(${idx})">削除</button>
+            <hr class="cert-divider">`;
+        list.appendChild(div);
+    });
+    document.getElementById('certificationsJson').value = JSON.stringify(certifications);
+}
+
+function addCertification() {
+    certifications.push({ name: '', date: '' });
+    renderCertifications();
+}
+
+function removeCert(idx) {
+    certifications.splice(idx, 1);
+    renderCertifications();
+}
+
+function updateCert(idx, field, value) {
+    certifications[idx][field] = value;
+    document.getElementById('certificationsJson').value = JSON.stringify(certifications);
+}
+
+// Initialize on load
+document.addEventListener('DOMContentLoaded', function() {
+    renderSkills();
+    renderEducation();
+    renderWorkHistory();
+    renderCertifications();
+});
+</script>
+{% endblock %}
